@@ -5,6 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -25,6 +27,27 @@ async function readBody(request) {
 
 function cleanClaim(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+// Extract safe upstream API error information
+async function getApiError(response, service) {
+  let detail = "";
+
+  try {
+    const data = await response.json();
+    detail =
+      data?.error?.message ||
+      data?.message ||
+      data?.detail ||
+      "";
+  } catch {
+    detail = "";
+  }
+
+  return new Error(
+    `${service} API returned HTTP ${response.status}` +
+    (detail ? `: ${String(detail).slice(0, 400)}` : "")
+  );
 }
 
 // Search web evidence using Tavily
@@ -49,7 +72,7 @@ async function searchWeb(claim, env) {
   });
 
   if (!response.ok) {
-    throw new Error("Evidence search service failed.");
+    throw await getApiError(response, "Tavily");
   }
 
   const data = await response.json();
@@ -80,7 +103,7 @@ async function searchFactChecks(claim, env) {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error("Fact-check search service failed.");
+    throw await getApiError(response, "Google Fact Check");
   }
 
   const data = await response.json();
@@ -97,7 +120,7 @@ async function searchFactChecks(claim, env) {
   );
 }
 
-// Ask Gemini to compare collected evidence
+// Analyze claim using Gemini
 async function analyzeWithAI(claim, sources, factChecks, env) {
   if (!env.GEMINI_API_KEY) {
     throw new Error("Gemini API key is not configured.");
@@ -151,14 +174,13 @@ sourceIds must contain only IDs from supplied web sources.
 `;
 
   const endpoint =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    "gemini-2.5-flash:generateContent?key=" +
-    encodeURIComponent(env.GEMINI_API_KEY);
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "x-goog-api-key": env.GEMINI_API_KEY
     },
     body: JSON.stringify({
       contents: [{
@@ -172,7 +194,7 @@ sourceIds must contain only IDs from supplied web sources.
   });
 
   if (!response.ok) {
-    throw new Error("AI analysis service failed.");
+    throw await getApiError(response, "Gemini");
   }
 
   const data = await response.json();
@@ -182,7 +204,13 @@ sourceIds must contain only IDs from supplied web sources.
     .join("");
 
   if (!text) {
-    throw new Error("AI returned an empty response.");
+    const reason = data.promptFeedback?.blockReason;
+
+    throw new Error(
+      reason
+        ? `Gemini response blocked: ${reason}`
+        : "Gemini returned an empty response."
+    );
   }
 
   let result;
@@ -190,7 +218,7 @@ sourceIds must contain only IDs from supplied web sources.
   try {
     result = JSON.parse(text);
   } catch {
-    throw new Error("AI returned an invalid response.");
+    throw new Error("Gemini returned invalid JSON.");
   }
 
   const allowedVerdicts = [
@@ -207,7 +235,9 @@ sourceIds must contain only IDs from supplied web sources.
 
   const evidenceQuality = allowedQuality.includes(
     result.evidenceQuality
-  ) ? result.evidenceQuality : "Low";
+  )
+    ? result.evidenceQuality
+    : "Low";
 
   const validIds = new Set(sources.map(source => source.id));
 
@@ -244,7 +274,8 @@ export default {
         success: true,
         project: "TruthTrace AI",
         server: "online",
-        version: "1.0.0",
+        version: "1.1.0",
+        model: GEMINI_MODEL,
         services: {
           webSearch: Boolean(env.TAVILY_API_KEY),
           aiAnalysis: Boolean(env.GEMINI_API_KEY),
