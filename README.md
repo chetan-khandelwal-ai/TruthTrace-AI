@@ -1,85 +1,47 @@
-TruthTrace AI 🔎
 
-Verify Before You Believe.
+# TruthTrace AI 🔍
+### AI-Powered News & Social Media Fact-Checking Platform
 
-TruthTrace AI is an AI-assisted fact-checking platform designed to help users investigate news, social media claims, and screenshot-based information.
+TruthTrace AI helps users investigate claims circulating across news and social media by combining AI-powered analysis, web evidence search, and published fact-check references.
 
-Our goal is simple: encourage people to examine evidence and verify information before believing or sharing it.
+## 🚨 Problem
+Misleading information spreads quickly online. People often struggle to verify claims using reliable sources.
 
-✨ Features
+## 💡 Our Solution
+TruthTrace AI provides a single platform to:
+- Submit text claims for investigation.
+- Upload images and extract text using OCR.
+- Search the web for supporting evidence.
+- Find relevant published fact-checks.
+- View an AI-generated analysis when the AI service is available.
 
-- Claim Analysis: Submit a text claim for AI-assisted investigation.
-- Screenshot Upload: Upload JPG, PNG, and WebP images.
-- OCR Extraction: Extract text from screenshots using Tesseract.js.
-- Web Evidence Search: Discover relevant web sources.
-- Published Fact Checks: Search for existing fact-check reviews.
-- Claim History: Save and revisit previous investigations in the same browser.
-- Mobile-Friendly UI: Responsive interface with animated visual elements.
+## ⚙️ Technology Stack
+- Frontend: HTML, CSS, JavaScript
+- Backend: Cloudflare Workers
+- AI: Google Gemini API
+- Web Search: Tavily API
+- Fact-check references: Google Fact Check Tools API
+- OCR: Tesseract.js
 
-🛠️ Technology Stack
+## 🏗️ Architecture
+User → Frontend → Cloudflare Worker → External APIs → Results
 
-Component| Technology
-Frontend| HTML, CSS, JavaScript
-OCR| Tesseract.js
-Backend| Cloudflare Workers
-AI Analysis| Google Gemini API
-Web Search| Tavily API
-Fact-Check Search| Google Fact Check Tools API
-History| Browser Local Storage
+## 🌐 Live Project
+https://truthtrace-api.chetangupta212008.workers.dev/
 
-🏗️ Architecture
+## ⚠️ Limitations
+- AI analysis and external APIs depend on service availability.
+- Search results are evidence for investigation, not automatic proof.
+- OCR may make mistakes when images are unclear.
+- Users should verify important claims using original sources.
 
-1. User submits a text claim or screenshot.
-2. Tesseract.js extracts text from screenshots when needed.
-3. Frontend sends the claim to the backend.
-4. Backend connects to configured AI and search services.
-5. Relevant information is processed and returned.
-6. Frontend displays the available assessment and evidence.
+## 🔮 Future Scope
+- Multilingual claim analysis
+- Better source credibility evaluation
+- Browser extension
+- Improved image and video verification
 
-🔌 Backend API Endpoints
+## 👨‍💻 Project
+Built for Rack It Up 2026.
 
-Base URL:
-
-"https://truthtrace-api.chetangupta212008.workers.dev"
-
-Method| Endpoint| Purpose
-GET| "/api/health"| Check backend status
-POST| "/api/claims/analyze"| Analyze a claim
-POST| "/api/evidence/search"| Search web evidence
-POST| "/api/factchecks/search"| Search published fact checks
-
-🔐 Environment Variables
-
-Configure these as Cloudflare Worker secrets. Never expose API keys in frontend code or GitHub.
-
-- "GEMINI_API_KEY"
-- "TAVILY_API_KEY"
-- "GOOGLE_FACT_CHECK_API_KEY" (optional)
-
-🚀 Getting Started
-
-1. Clone or download this repository.
-2. Open "index.html" in a browser or deploy it using a static hosting service.
-3. Configure the Cloudflare Worker backend.
-4. Add the required API secrets to the Worker.
-5. Deploy the Worker and verify "/api/health".
-6. Test the frontend features.
-
-⚠️ Important Limitations
-
-- AI-generated assessments can be inaccurate.
-- Search results are evidence leads, not automatic proof.
-- OCR can make mistakes when screenshots are unclear.
-- Claim history is stored locally and does not synchronize across devices.
-- Availability of fact-check results depends on the connected service.
-- Users should always inspect original sources before making conclusions.
-
-🎯 Project Vision
-
-TruthTrace AI aims to promote digital literacy, responsible information sharing, and critical thinking.
-
-Don't just believe it. Verify it.
-
----
-
-Developed as a student innovation project for the Rack It Up Hackathon 2026.
+**TruthTrace AI — Think Before You Believe.**
