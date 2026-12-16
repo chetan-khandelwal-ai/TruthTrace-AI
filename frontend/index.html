@@ -1203,12 +1203,17 @@
           $('claim').scrollIntoView({ behavior: 'smooth', block: 'center' });
           toast('Claim added to the input.');
         } else {
-          localStorage.setItem(
-            HISTORY_KEY,
-            JSON.stringify(history.filter((record) => record.id !== id))
-          );
-          renderHistory();
-          toast('History item deleted.');
+          try {
+  localStorage.setItem(
+    HISTORY_KEY,
+    JSON.stringify(history.filter((record) => record.id !== id))
+  );
+  renderHistory();
+  toast('History item deleted.');
+} catch (error) {
+  console.warn('History item could not be deleted:', error);
+  toast('Could not delete history. Please try again.');
+}
         }
       });
 
