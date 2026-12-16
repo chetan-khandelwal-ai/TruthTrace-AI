@@ -1146,8 +1146,14 @@
           date: new Date().toISOString(),
         };
         history.unshift(record);
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
-        renderHistory();
+        try {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+  renderHistory();
+} catch (error) {
+  console.warn('History could not be saved:', error);
+  renderHistory();
+  toast('Analysis completed, but history could not be saved on this device.');
+}
       }
 
       function renderHistory() {
