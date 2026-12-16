@@ -1067,37 +1067,55 @@
       }
 
       async function checkServer() {
-        try {
-          const response = await fetch(API_BASE + '/api/health');
-          const data = await response.json();
-          if (!response.ok || !data.success)
-            throw new Error('Health check failed');
-          $('serverDot').className = 'dot online';
-          $('serverStatus').textContent = 'Backend online';
-          const services = data.services || {};
-          const missing = [];
-          if (!services.webSearch) missing.push('Tavily');
-          if (!services.aiAnalysis) missing.push('Gemini');
-          if (missing.length) {
-            setStatus(
-              'apiStatus',
-              'Backend online, but missing services: ' + missing.join(', ')
-            );
-          } else {
-            setStatus(
-              'apiStatus',
-              'Backend connected. AI analysis and web search are configured.'
-            );
-          }
-        } catch (error) {
-          $('serverDot').className = 'dot offline';
-          $('serverStatus').textContent = 'Backend unavailable';
-          setStatus(
-            'apiStatus',
-            'Cannot connect to backend. Check Worker URL and deployment.'
-          );
-        }
-      }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch(API_BASE + '/api/health', {
+      signal: controller.signal
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success)
+      throw new Error('Health check failed');
+
+    $('serverDot').className = 'dot online';
+    $('serverStatus').textContent = 'Backend online';
+
+    const services = data.services || {};
+    const missing = [];
+
+    if (!services.webSearch) missing.push('Tavily');
+    if (!services.aiAnalysis) missing.push('Gemini');
+
+    if (missing.length) {
+      setStatus(
+        'apiStatus',
+        'Backend online, but missing services: ' + missing.join(', ')
+      );
+    } else {
+      setStatus(
+        'apiStatus',
+        'Backend connected. AI analysis and web search are configured.'
+      );
+    }
+
+  } catch (error) {
+    $('serverDot').className = 'dot offline';
+    $('serverStatus').textContent = 'Backend unavailable';
+
+    setStatus(
+      'apiStatus',
+      error.name === 'AbortError'
+        ? 'Backend request timed out. Please try again.'
+        : 'Cannot connect to backend. Check Worker URL and deployment.'
+    );
+
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
       claimInput.addEventListener('input', () => {
         $('charCount').textContent = claimInput.value.length + ' / 5000';
