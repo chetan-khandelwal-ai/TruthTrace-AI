@@ -1218,23 +1218,25 @@
       });
 
       $('clearHistoryBtn').addEventListener('click', () => {
-        const history = readHistory();
-        if (!history.length) {
-          toast('History is already empty.');
-          return;
-        }
-        if (!confirm('Are you sure you want to clear all saved claim history?'))
-          return;
-        try {
-  localStorage.removeItem(HISTORY_KEY);
-  
-} catch (error) {
-  console.warn('History could not be cleared:', error);
-  toast('Could not clear history. Please try again.');
-}
-        renderHistory();
-        toast('All history cleared.');
-      });
+  const history = readHistory();
+
+  if (!history.length) {
+    toast('History is already empty.');
+    return;
+  }
+
+  if (!confirm('Are you sure you want to clear all saved claim history?'))
+    return;
+
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+    toast('All history cleared.');
+  } catch (error) {
+    console.warn('History could not be cleared:', error);
+    toast('Could not clear history. Please try again.');
+  }
+});
 
       function renderAnalysis(data, claim) {
         const analysis = data.analysis || {};
