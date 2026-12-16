@@ -89,7 +89,7 @@ async function searchWeb(claim, env) {
 // Search existing published fact checks
 async function searchFactChecks(claim, env) {
   if (!env.GOOGLE_FACT_CHECK_API_KEY) {
-    return [];
+    throw new Error("Google Fact Check API key is not configured.");
   }
 
   const url = new URL(
@@ -370,9 +370,11 @@ export default {
 
       try {
         const [sources, factChecks] = await Promise.all([
-          searchWeb(claim, env),
-          searchFactChecks(claim, env)
-        ]);
+  searchWeb(claim, env),
+  env.GOOGLE_FACT_CHECK_API_KEY
+    ? searchFactChecks(claim, env)
+    : Promise.resolve([])
+]);
 
         const analysis = await analyzeWithAI(
           claim,
@@ -391,6 +393,7 @@ export default {
           analysis,
           sources: citedSources,
           existingFactChecks: factChecks,
+          factChecksAvailable: Boolean(env.GOOGLE_FACT_CHECK_API_KEY),
           disclaimer:
             "AI-assisted assessment, not a guarantee of truth. Review original sources independently."
         });
