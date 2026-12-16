@@ -198,8 +198,7 @@ sourceIds:
 `;
 
   const endpoint =
-    \`https://generativelanguage.googleapis.com/v1beta/models/\${GEMINI_MODEL}:generateContent\`;
-
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
