@@ -1306,15 +1306,15 @@ ${
         }
 
         if (factChecks.length) {
-          html += '<h4>Existing fact-check reviews</h4>';
-          html += factChecks
-            .map(
-              (item) => `
+  html += '<h4>Existing fact-check reviews</h4>';
+  html += factChecks
+    .map(
+      (item) => `
 <div class="source">
 ${safeLink(item.url, item.title || 'Fact-check review')}
 <p>${escapeHTML(
-                item.publisher || 'Publisher not specified'
-              )} · Rating: ${escapeHTML(item.rating || 'Not specified')}</p>
+        item.publisher || 'Publisher not specified'
+      )} · Rating: ${escapeHTML(item.rating || 'Not specified')}</p>
 ${
   item.reviewDate || item.date
     ? `<p class="muted">Review date: ${escapeHTML(
@@ -1323,9 +1323,22 @@ ${
     : ''
 }
 </div>`
-            )
-            .join('');
-        }
+    )
+    .join('');
+} else if (data.factChecksAvailable === false) {
+  html += `
+    <h4>Existing fact-check reviews</h4>
+    <p class="muted">
+      External fact-check service is not configured. No independent
+      fact-check database results are available.
+    </p>`;
+} else {
+  html += `
+    <h4>Existing fact-check reviews</h4>
+    <p class="muted">
+      No matching published fact-check reviews were found.
+    </p>`;
+}
 
         html += `<p class="muted">${escapeHTML(
           data.disclaimer ||
