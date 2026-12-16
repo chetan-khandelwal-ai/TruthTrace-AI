@@ -1225,7 +1225,13 @@
         }
         if (!confirm('Are you sure you want to clear all saved claim history?'))
           return;
-        localStorage.removeItem(HISTORY_KEY);
+        try {
+  localStorage.removeItem(HISTORY_KEY);
+  
+} catch (error) {
+  console.warn('History could not be cleared:', error);
+  toast('Could not clear history. Please try again.');
+}
         renderHistory();
         toast('All history cleared.');
       });
