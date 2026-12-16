@@ -231,7 +231,7 @@ sourceIds:
 
     throw new Error(
       reason
-        ? \`Gemini response blocked: \${reason}\`
+       ? `Gemini response blocked: ${reason}`
         : "Gemini returned an empty response."
     );
   }
