@@ -50,13 +50,48 @@ async function getApiError(response, service) {
   );
 }
 
+// Retry temporary upstream API failures
+async function fetchWithRetry(url, options, maxRetries = 2) {
+  const retryableStatuses = [429, 500, 502, 503, 504];
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (
+        !retryableStatuses.includes(response.status) ||
+        attempt === maxRetries
+      ) {
+        return response;
+      }
+
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      const delay = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 8000)
+        : 1200 * Math.pow(2, attempt);
+
+      await new Promise(resolve => setTimeout(resolve, delay));
+
+    } catch (error) {
+      if (attempt === maxRetries) {
+        throw error;
+      }
+
+      const delay = 1200 * Math.pow(2, attempt);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+
+  throw new Error("Upstream request failed after retries.");
+}
+
 // Search web evidence using Tavily
 async function searchWeb(claim, env) {
   if (!env.TAVILY_API_KEY) {
     throw new Error("Tavily API key is not configured.");
   }
 
-  const response = await fetch("https://api.tavily.com/search", {
+  const response = await fetchWithRetry("https://api.tavily.com/search", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -199,7 +234,7 @@ sourceIds:
 
   const endpoint =
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-  const response = await fetch(endpoint, {
+  const response = await fetchWithRetry(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
