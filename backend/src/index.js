@@ -458,12 +458,33 @@ export default {
       }
 
       try {
-        const [sources, factChecks] = await Promise.all([
+        const [sources, factCheckResult] = await Promise.all([
   searchWeb(claim, env),
+
   env.GOOGLE_FACT_CHECK_API_KEY
     ? searchFactChecks(claim, env)
-    : Promise.resolve([])
+        .then(results => ({
+          results,
+          status: "available"
+        }))
+        .catch(error => {
+          console.warn(
+            "Optional Google Fact Check lookup failed:",
+            error.message
+          );
+
+          return {
+            results: [],
+            status: "temporarily_unavailable"
+          };
+        })
+    : Promise.resolve({
+        results: [],
+        status: "not_configured"
+      })
 ]);
+
+const factChecks = factCheckResult.results;
 
         const analysis = await analyzeWithAI(
           claim,
@@ -482,7 +503,8 @@ export default {
           analysis,
           sources: citedSources,
           existingFactChecks: factChecks,
-          factChecksAvailable: Boolean(env.GOOGLE_FACT_CHECK_API_KEY),
+          factChecksAvailable: factCheckResult.status === "available",
+factChecksStatus: factCheckResult.status,
           disclaimer:
             "AI-assisted assessment, not a guarantee of truth. Review original sources independently."
         });
