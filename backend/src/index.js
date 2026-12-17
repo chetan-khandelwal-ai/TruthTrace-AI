@@ -353,7 +353,38 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
     }
+    // API rate limiting for expensive endpoints
+    const protectedPaths = [
+      "/api/evidence/search",
+      "/api/factchecks/search",
+      "/api/claims/analyze"
+    ];
 
+    if (
+      request.method === "POST" &&
+      protectedPaths.includes(url.pathname)
+    ) {
+      if (!env.API_RATE_LIMITER) {
+        return json({
+          success: false,
+          error: "Rate limiting service is not configured."
+        }, 503);
+      }
+
+      const clientIp =
+        request.headers.get("CF-Connecting-IP") || "unknown";
+
+      const { success } = await env.API_RATE_LIMITER.limit({
+        key: clientIp
+      });
+
+      if (!success) {
+        return json({
+          success: false,
+          error: "Too many requests. Please try again in a minute."
+        }, 429);
+      }
+    }
     // 1. Health check
     if (
       request.method === "GET" &&
