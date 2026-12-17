@@ -7,7 +7,7 @@
   "ratelimits": [
     {
       "name": "API_RATE_LIMITER",
-      "namespace_id": "726194",
+      "namespace_id": 726194,
       "simple": {
         "limit": 15,
         "period": 60
