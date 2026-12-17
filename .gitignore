@@ -1,7 +1,35 @@
+# Secrets. Never commit real keys. The example file is the only one tracked.
 .dev.vars
-node_modules
-.wrangler
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and Cloudflare local state
+node_modules/
+.wrangler/
+.mf/
+wrangler.log
+.wrangler-logs/
+
+# Logs and temp files
+*.log
+npm-debug.log*
+*.tmp
+.cache/
+
+# OS and editor
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local-only files
 TruthTrace-AI-main.zip
+*.zip
 Gemini_Generated_Image_*.png
-.dev.vars
+.agents/
+.worktrees/
