@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "truthtrace-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-13",
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "726194",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
+  ],
+  "previews": {
+    "ratelimits": [
+      {
+        "name": "API_RATE_LIMITER",
+        "namespace_id": "726195",
+        "simple": {
+          "limit": 15,
+          "period": 60
+        }
+      }
+    ]
+  }
+}
