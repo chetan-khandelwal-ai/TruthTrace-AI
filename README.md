@@ -6,8 +6,8 @@
 
 **Check a claim before you share it.** Paste a forwarded message, a link or a screenshot. TruthTrace searches news sites and published fact-checks, then gives you a verdict, a score from 0 to 100, the reasoning and every source it used. English and Hindi.
 
-[![Live site](https://img.shields.io/badge/Live%20site-truthtrace.pages.dev-CCF481?style=for-the-badge&labelColor=1B2B26)](https://truthtrace.pages.dev)
-[![API](https://img.shields.io/badge/API-Cloudflare%20Worker-1B2B26?style=for-the-badge&labelColor=1B2B26&color=B38DDB)](https://truthtrace-api.chetangupta212008.workers.dev/api/health)
+[![Live site](https://img.shields.io/badge/Live%20site-truthtraceai.site-CCF481?style=for-the-badge&labelColor=1B2B26)](https://truthtraceai.site)
+[![API](https://img.shields.io/badge/API-Cloudflare%20Worker-1B2B26?style=for-the-badge&labelColor=1B2B26&color=B38DDB)](https://api.truthtraceai.site/api/health)
 
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-1B2B26?logo=cloudflare&logoColor=CCF481)
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-1B2B26?logo=cloudflare&logoColor=CCF481)
@@ -159,7 +159,7 @@ flowchart LR
     end
 
     subgraph Cloudflare
-        P[Pages<br/>truthtrace.pages.dev]
+        P[Pages<br/>truthtraceai.site]
         W[Worker<br/>truthtrace-api]
         KV1[(CACHE_KV<br/>24 h)]
         KV2[(SHARE_KV<br/>30 days)]
@@ -193,7 +193,7 @@ The browser only ever talks to the Worker. No key is in any file under `frontend
 
 ## API
 
-Base URL: `https://truthtrace-api.chetangupta212008.workers.dev`
+Base URL: `https://api.truthtraceai.site`
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -207,7 +207,7 @@ Base URL: `https://truthtrace-api.chetangupta212008.workers.dev`
 Try it:
 
 ```sh
-curl -N -X POST https://truthtrace-api.chetangupta212008.workers.dev/api/check \
+curl -N -X POST https://api.truthtraceai.site/api/check \
   -H "Content-Type: application/json" \
   -d '{"text":"The Great Wall of China is visible from space","lang":"en"}'
 ```
@@ -290,7 +290,7 @@ Settings live in the `vars` block of `backend/wrangler.jsonc`:
 | `GEMINI_MODEL_EVIDENCE` | `gemini-3.5-flash-lite` | Model for the search step. |
 | `GEMINI_MODEL_JUDGE` | `gemini-3.5-flash-lite` | Model that scores the claim. |
 | `ALLOWED_ORIGIN` | site origins plus localhost | Comma list of origins allowed to call the Worker (CORS). |
-| `FRONTEND_URL` | `https://truthtrace.pages.dev` | Where `/r/:id` share links redirect. |
+| `FRONTEND_URL` | `https://truthtraceai.site` | Where `/r/:id` share links redirect. |
 | `CACHE_GROUNDED_RESULTS` | `"false"` | Cache Gemini-grounded results. See [Caching](#caching-sharing-and-privacy). |
 | `ENABLE_SHARE_LINK` | `"true"` | Turns the share link on or off. |
 | `MOCK_UPSTREAM` | `"false"` | Fixture mode, no provider calls. |
@@ -337,7 +337,11 @@ npx wrangler pages deploy frontend --project-name truthtrace --branch main
 
 ### Custom domain
 
-Add the domain to Cloudflare (Free plan) and switch its nameservers at your registrar. When the zone shows **Active**, attach the site to the Pages project (Custom domains), and add a `routes` entry with `"custom_domain": true` for the API, for example `api.<your-domain>`. Then update `API_BASE`, `connect-src` and `ALLOWED_ORIGIN` and deploy both again.
+This project runs on `truthtraceai.site` (site) and `api.truthtraceai.site` (API). To do the same: add the domain to Cloudflare (Free plan) and switch its nameservers at your registrar. When the zone shows **Active**:
+
+1. Add `"routes": [{ "pattern": "api.<your-domain>", "custom_domain": true }]` to `backend/wrangler.jsonc`. The deploy creates the DNS record.
+2. In the Pages project, add the root and `www` as custom domains, and create two proxied CNAME records (`@` and `www`) that point to `<project>.pages.dev`.
+3. Update `API_BASE`, the `connect-src` in `frontend/_headers`, and `ALLOWED_ORIGIN` and `FRONTEND_URL` in `backend/wrangler.jsonc`. Deploy both.
 
 ## Tests and eval
 

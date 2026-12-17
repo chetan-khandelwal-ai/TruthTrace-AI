@@ -1,7 +1,7 @@
 # Cloudflare Pages headers. Replace the connect-src origin with your deployed Worker origin.
 # style-src allows 'unsafe-inline' only because Google's search-suggestions HTML (sandboxed iframe srcdoc) inherits this policy and carries inline styles. Scripts stay 'self' only.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://truthtrace-api.chetangupta212008.workers.dev https://api.truthtraceai.site; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.truthtraceai.site; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
