@@ -1,0 +1,46 @@
+/* Design tokens. Values and contrast ratios are listed in docs/design.md. */
+@font-face{font-family:"Anek Latin";font-style:normal;font-weight:100 800;font-stretch:75% 125%;font-display:swap;src:url("../fonts/anek-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Anek Latin";font-style:normal;font-weight:100 800;font-stretch:75% 125%;font-display:swap;src:url("../fonts/anek-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Anek Devanagari";font-style:normal;font-weight:100 800;font-stretch:75% 125%;font-display:swap;src:url("../fonts/anek-devanagari.woff2") format("woff2");unicode-range:U+0900-097F,U+1CD0-1CF4,U+1CF7-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B0A}
+
+:root{
+  color-scheme:light dark;
+  /* surfaces and ink */
+  --ground:#F2F4F6; --surface:#FFFFFF; --ink:#151A21; --ink-muted:#56606C;
+  --line:#CBD2DA; --line-strong:#8C96A2; --focus:#151A21;
+  --btn-bg:#151A21; --btn-ink:#FFFFFF;
+  /* verdict scale: orange to blue, grey midpoint */
+  --v-false:#C2410C; --v-mfalse:#D4691F; --v-unverified:#7D8691; --v-mtrue:#3A74B5; --v-true:#1D4F91;
+  --range-fill:rgba(21,26,33,.14);
+  /* type */
+  --font:"Anek Latin","Anek Devanagari",system-ui,sans-serif;
+  --fs-0:.8125rem; --fs-1:.9375rem; --fs-2:1.0625rem; --fs-3:1.375rem; --fs-4:clamp(1.5rem,1.1rem + 1.6vw,2.125rem); --fs-5:clamp(2rem,1.4rem + 2.6vw,3rem);
+  --lh:1.5; --lh-hi:1.65;
+  /* space (4px base) */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:72px;
+  /* radius */
+  --r-ctl:4px; --r-panel:8px;
+  --target:44px; --measure:680px; --wide:1120px;
+  --shadow-bar:0 1px 0 var(--line),0 6px 16px -10px rgba(21,26,33,.35);
+  --t-marker:300ms;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#12171D; --surface:#1B222B; --ink:#EEF1F4; --ink-muted:#A3ADB9;
+    --line:#333D49; --line-strong:#6B7683; --focus:#EEF1F4;
+    --btn-bg:#EEF1F4; --btn-ink:#12171D;
+    --v-false:#F26A2E; --v-mfalse:#F0A06A; --v-unverified:#8A929B; --v-mtrue:#8DB8EE; --v-true:#5B93D3;
+    --range-fill:rgba(238,241,244,.2);
+    --shadow-bar:0 1px 0 var(--line);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#12171D; --surface:#1B222B; --ink:#EEF1F4; --ink-muted:#A3ADB9;
+  --line:#333D49; --line-strong:#6B7683; --focus:#EEF1F4;
+  --btn-bg:#EEF1F4; --btn-ink:#12171D;
+  --v-false:#F26A2E; --v-mfalse:#F0A06A; --v-unverified:#8A929B; --v-mtrue:#8DB8EE; --v-true:#5B93D3;
+  --range-fill:rgba(238,241,244,.2);
+  --shadow-bar:0 1px 0 var(--line);
+}
+@media (prefers-reduced-motion:reduce){:root{--t-marker:0ms}}

@@ -1,15 +1,15 @@
-
 {
   "name": "truthtrace-ai-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Cloudflare Workers backend for TruthTrace AI",
-  "main": "src/index.js",
+  "type": "module",
+  "description": "TruthTrace-AI Cloudflare Worker",
   "scripts": {
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "dev:mock": "wrangler dev --var MOCK_UPSTREAM:true",
+    "test": "node --test"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.175.0"
   }
 }

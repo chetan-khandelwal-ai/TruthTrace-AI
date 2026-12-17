@@ -1,0 +1,7 @@
+.dev.vars
+node_modules
+.wrangler
+.DS_Store
+TruthTrace-AI-main.zip
+Gemini_Generated_Image_*.png
+.dev.vars

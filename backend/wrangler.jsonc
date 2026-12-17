@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "truthtrace-api",
+  // Entry wires the credibility list into the pure handler in src/index.js
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-13",
+  "vars": {
+    "GEMINI_MODEL_EVIDENCE": "gemini-3.5-flash-lite",
+    "GEMINI_MODEL_JUDGE": "gemini-3.5-flash-lite",
+    // Comma list of browser origins allowed to call the API
+    "ALLOWED_ORIGIN": "http://localhost:5173,https://truthtraceai.site,https://www.truthtraceai.site,https://truthtrace.pages.dev",
+    "FRONTEND_URL": "https://truthtrace.pages.dev",
+    // Google's grounding terms forbid caching Gemini-grounded results. Set "true" only after your own terms review.
+    "CACHE_GROUNDED_RESULTS": "false",
+    "ENABLE_SHARE_LINK": "true",
+    "MOCK_UPSTREAM": "false"
+  },
+  "workers_dev": true,
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } }
+  ],
+    "kv_namespaces": [
+    { "binding": "CACHE_KV", "id": "b90af3d3baf54834a00604acd45bdf9a" },
+    { "binding": "SHARE_KV", "id": "4afbb70326d9409da8ca140d7daf131c" }
+  ]
+}

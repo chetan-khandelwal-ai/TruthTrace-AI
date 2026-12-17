@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "id": "ex-1",
+      "date": "2026-12-10",
+      "checkId": "ex-1",
+      "checkedAt": "2026-12-10T09:00:00Z",
+      "lang": "en",
+      "source": "text",
+      "sourceUrl": null,
+      "evidence": "tavily",
+      "cached": false,
+      "shareable": false,
+      "overall": {"score": 92, "label": "True", "confidence": "high"},
+      "claims": [
+        {
+          "claim": "The Earth takes about 365 and a quarter days to orbit the Sun once.",
+          "score": 92,
+          "label": "True",
+          "confidence": "high",
+          "range": [87, 97],
+          "evidence": "tavily",
+          "flags": [],
+          "reasoning": "NASA and Britannica both describe one orbit of the Earth around the Sun as about 365.25 days, so the claim matches both sources. Two independent sources agree, which gives high confidence.",
+          "sources": [
+            {"id": "S1", "domain": "nasa.gov", "title": "NASA", "url": "https://www.nasa.gov/", "stance": "supports", "credibility": "high", "kind": "official"},
+            {"id": "S2", "domain": "britannica.com", "title": "Britannica", "url": "https://www.britannica.com/", "stance": "supports", "credibility": "high", "kind": "other"}
+          ],
+          "factChecks": [],
+          "searchSuggestionsHtml": null
+        }
+      ]
+    },
+    {
+      "id": "ex-2",
+      "date": "2026-12-11",
+      "checkId": "ex-2",
+      "checkedAt": "2026-12-11T09:00:00Z",
+      "lang": "hi",
+      "source": "text",
+      "sourceUrl": null,
+      "evidence": "tavily",
+      "cached": false,
+      "shareable": false,
+      "overall": {"score": 8, "label": "False", "confidence": "high"},
+      "claims": [
+        {
+          "claim": "रोज़ सुबह नींबू वाला गुनगुना पानी पीने से कैंसर ठीक हो जाता है।",
+          "score": 8,
+          "label": "False",
+          "confidence": "high",
+          "range": [3, 13],
+          "evidence": "tavily",
+          "flags": [],
+          "reasoning": "सरकारी और चिकित्सा स्रोत इस दावे का समर्थन नहीं करते। नींबू पानी सेहत के लिए अच्छा हो सकता है, पर वह कैंसर का इलाज नहीं है। कैंसर का इलाज डॉक्टर की सलाह और चिकित्सा जांच से ही होता है।",
+          "sources": [
+            {"id": "S1", "domain": "who.int", "title": "World Health Organization", "url": "https://www.who.int/", "stance": "contradicts", "credibility": "high", "kind": "official"},
+            {"id": "S2", "domain": "nih.gov", "title": "National Institutes of Health", "url": "https://www.nih.gov/", "stance": "contradicts", "credibility": "high", "kind": "official"}
+          ],
+          "factChecks": [],
+          "searchSuggestionsHtml": null
+        }
+      ]
+    },
+    {
+      "id": "ex-3",
+      "date": "2026-12-12",
+      "checkId": "ex-3",
+      "checkedAt": "2026-12-12T09:00:00Z",
+      "lang": "en",
+      "source": "text",
+      "sourceUrl": null,
+      "evidence": "tavily",
+      "cached": false,
+      "shareable": false,
+      "overall": {"score": 50, "label": "Unverified", "confidence": "low"},
+      "claims": [
+        {
+          "claim": "Scientists have confirmed a hidden underwater city built by an ancient civilisation in the Pacific Ocean.",
+          "score": 50,
+          "label": "Unverified",
+          "confidence": "low",
+          "range": [30, 70],
+          "evidence": "tavily",
+          "flags": [],
+          "reasoning": "We found no published study, news report or fact-check that confirms this. Without a credible source, the claim cannot be checked. Treat it as unverified until a reliable outlet or research body reports it.",
+          "sources": [],
+          "factChecks": [],
+          "searchSuggestionsHtml": null
+        }
+      ]
+    }
+  ]
+}

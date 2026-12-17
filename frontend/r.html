@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>TruthTrace</title>
+<meta name="description" content="">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#CCF481">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TruthTrace">
+<meta property="og:title" content="TruthTrace: check a claim before you share it">
+<meta property="og:description" content="Paste a claim, link or screenshot. See what trusted sources and fact-checkers say.">
+<meta property="og:image" content="icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="icons/og.png">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="js/shared.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="nav.skip"></a>
+<header class="bar">
+  <div class="bar__in">
+    <a class="brand" href="index.html" aria-label="TruthTrace">
+      <img class="brand__logo" src="icons/logo-mark.png" width="34" height="34" alt="">
+      <span class="brand__name" data-i18n="app.name"></span>
+    </a>
+    <div class="bar__tools">
+      <button type="button" class="btn btn--quiet" id="lang-toggle" data-i18n="lang.toggle.text" data-i18n-attr="aria-label:lang.toggle.aria"></button>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <div class="wrap" id="shared-error" hidden>
+    <p class="notice notice--plain" id="shared-error-text"></p>
+    <a class="btn btn--primary" href="index.html" data-i18n="action.checkYours"></a>
+  </div>
+  <div class="view" id="view" hidden></div>
+  <div class="sr-only" id="verdict-live" aria-live="polite" aria-atomic="true"></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p data-i18n="footer.privacy"></p>
+    <p data-i18n="footer.disclaimer"></p>
+  </div>
+</footer>
+<dialog id="share" class="drawer drawer--modal" aria-labelledby="share-title">
+  <div class="drawer__head">
+    <h2 class="h-small" id="share-title" data-i18n="share.title"></h2>
+    <button type="button" class="btn btn--quiet" id="share-close" data-i18n="action.close"></button>
+  </div>
+  <p class="hint" id="share-note" hidden></p>
+  <div class="row">
+    <button type="button" class="btn btn--primary" id="share-copy" data-i18n="action.copyLink"></button>
+    <button type="button" class="btn" id="share-image" data-i18n="action.saveImage"></button>
+  </div>
+  <p class="hint" id="share-status" role="status"></p>
+</dialog>
+</body>
+</html>

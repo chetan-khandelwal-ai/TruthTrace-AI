@@ -1,410 +1,263 @@
+// TruthTrace-AI Worker: routing, CORS, NDJSON streaming, share by server-issued checkId.
+import { runCheck, isCheckId, randomId } from "./pipeline.js";
+import { ApiError, assertSafeUrl, checkImage, fetchPage } from "./extract.js";
+import { imageToText, urlToText } from "./gemini.js";
+import { tavilyExtract } from "./tavily.js";
+import { mockResult, mockExtractImage, mockExtractUrl } from "./fixtures.js";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
+const MAX_BODY = 6 * 1024 * 1024;
+const MAX_TEXT = 8000;
+const DAY = 86400;
+const enc = new TextEncoder();
+const isTrue = (v) => v === "true";
 
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const baseHeaders = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" };
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json"
-    }
-  });
-}
-
-async function readBody(request) {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
-}
-
-function cleanClaim(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-// Extract safe upstream API error information
-async function getApiError(response, service) {
-  let detail = "";
-
-  try {
-    const data = await response.json();
-    detail =
-      data?.error?.message ||
-      data?.message ||
-      data?.detail ||
-      "";
-  } catch {
-    detail = "";
-  }
-
-  return new Error(
-    `${service} API returned HTTP ${response.status}` +
-    (detail ? `: ${String(detail).slice(0, 400)}` : "")
-  );
-}
-
-// Search web evidence using Tavily
-async function searchWeb(claim, env) {
-  if (!env.TAVILY_API_KEY) {
-    throw new Error("Tavily API key is not configured.");
-  }
-
-  const response = await fetch("https://api.tavily.com/search", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      api_key: env.TAVILY_API_KEY,
-      query: claim,
-      search_depth: "basic",
-      topic: "general",
-      max_results: 6,
-      include_answer: false
-    })
-  });
-
-  if (!response.ok) {
-    throw await getApiError(response, "Tavily");
-  }
-
-  const data = await response.json();
-
-  return (data.results || []).map((item, index) => ({
-    id: "S" + (index + 1),
-    title: item.title || "Untitled source",
-    url: item.url || "",
-    snippet: item.content || "",
-    publishedDate: item.published_date || null
-  }));
-}
-
-// Search existing published fact checks
-async function searchFactChecks(claim, env) {
-  if (!env.GOOGLE_FACT_CHECK_API_KEY) {
-    return [];
-  }
-
-  const url = new URL(
-    "https://factchecktools.googleapis.com/v1alpha1/claims:search"
-  );
-
-  url.searchParams.set("query", claim);
-  url.searchParams.set("key", env.GOOGLE_FACT_CHECK_API_KEY);
-  url.searchParams.set("pageSize", "5");
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw await getApiError(response, "Google Fact Check");
-  }
-
-  const data = await response.json();
-  const claims = data.claims || [];
-
-  return claims.flatMap(claimItem =>
-    (claimItem.claimReview || []).map(review => ({
-      title: review.title || claimItem.text || "Fact check",
-      publisher: review.publisher?.name || "Unknown publisher",
-      url: review.url || "",
-      rating: review.textualRating || "Not specified",
-      date: review.reviewDate || null
-    }))
-  );
-}
-
-// Analyze claim using Gemini
-async function analyzeWithAI(claim, sources, factChecks, env) {
-  if (!env.GEMINI_API_KEY) {
-    throw new Error("Gemini API key is not configured.");
-  }
-
-  if (sources.length === 0 && factChecks.length === 0) {
-    return {
-      verdict: "Insufficient Evidence",
-      summary: "No usable sources were found for this claim.",
-      evidenceQuality: "Low",
-      limitations: "More reliable evidence is required.",
-      sourceIds: []
-    };
-  }
-
-  const prompt = `
-You are the evidence analysis engine for TruthTrace AI.
-
-Investigate the user's claim using ONLY the supplied sources.
-
-CLAIM:
-${claim}
-
-WEB SOURCES:
-${JSON.stringify(sources)}
-
-EXISTING FACT CHECKS:
-${JSON.stringify(factChecks)}
-
-RULES:
-1. Do not invent facts, URLs, publishers or citations.
-2. Compare the exact claim with supplied evidence.
-3. Distinguish supporting and contradicting evidence.
-4. Consider publication dates and source reliability.
-5. If evidence is insufficient or conflicting, use
-   "Insufficient Evidence".
-6. Never treat a search snippet as conclusive proof.
-7. Do not invent confidence percentages.
-8. Return only valid JSON without Markdown.
-
-Use exactly this structure:
-{
-  "verdict": "Supported | Contradicted | Insufficient Evidence",
-  "summary": "Short explanation",
-  "evidenceQuality": "High | Medium | Low",
-  "limitations": "What could not be established",
-  "sourceIds": ["S1", "S2"]
-}
-
-sourceIds must contain only IDs from supplied web sources.
-`;
-
-  const endpoint =
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": env.GEMINI_API_KEY
-    },
-    body: JSON.stringify({
-      contents: [{
-        parts: [{ text: prompt }]
-      }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: "application/json"
-      }
-    })
-  });
-
-  if (!response.ok) {
-    throw await getApiError(response, "Gemini");
-  }
-
-  const data = await response.json();
-
-  const text = data.candidates?.[0]?.content?.parts
-    ?.map(part => part.text || "")
-    .join("");
-
-  if (!text) {
-    const reason = data.promptFeedback?.blockReason;
-
-    throw new Error(
-      reason
-        ? `Gemini response blocked: ${reason}`
-        : "Gemini returned an empty response."
-    );
-  }
-
-  let result;
-
-  try {
-    result = JSON.parse(text);
-  } catch {
-    throw new Error("Gemini returned invalid JSON.");
-  }
-
-  const allowedVerdicts = [
-    "Supported",
-    "Contradicted",
-    "Insufficient Evidence"
-  ];
-
-  const allowedQuality = ["High", "Medium", "Low"];
-
-  const verdict = allowedVerdicts.includes(result.verdict)
-    ? result.verdict
-    : "Insufficient Evidence";
-
-  const evidenceQuality = allowedQuality.includes(
-    result.evidenceQuality
-  )
-    ? result.evidenceQuality
-    : "Low";
-
-  const validIds = new Set(sources.map(source => source.id));
-
-  const sourceIds = Array.isArray(result.sourceIds)
-    ? result.sourceIds.filter(id => validIds.has(id))
-    : [];
-
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin");
+  const allowed = String(env.ALLOWED_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!origin || !allowed.includes(origin)) return {};
   return {
-    verdict,
-    summary: String(result.summary || "No explanation returned."),
-    evidenceQuality,
-    limitations: String(
-      result.limitations ||
-      "Further independent review is recommended."
-    ),
-    sourceIds
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Expose-Headers": "Retry-After",
+    Vary: "Origin",
   };
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
+const jsonRes = (body, status, extra) =>
+  new Response(JSON.stringify(body), { status, headers: { ...baseHeaders, "Content-Type": "application/json", ...extra } });
+const okRes = (data) => jsonRes({ ok: true, data }, 200);
+function errRes(e, extra = {}) {
+  const known = e instanceof ApiError;
+  const error = { code: known ? e.code : "INTERNAL", message: known ? e.message : "internal error", ...(known ? e.extra : {}) };
+  const headers = { ...extra };
+  if (error.retryAfter) headers["Retry-After"] = String(error.retryAfter);
+  return jsonRes({ ok: false, error }, known ? e.status : 500, headers);
+}
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
-    }
-
-    // 1. Health check
-    if (
-      request.method === "GET" &&
-      url.pathname === "/api/health"
-    ) {
-      return json({
-        success: true,
-        project: "TruthTrace AI",
-        server: "online",
-        version: "1.1.0",
-        model: GEMINI_MODEL,
-        services: {
-          webSearch: Boolean(env.TAVILY_API_KEY),
-          aiAnalysis: Boolean(env.GEMINI_API_KEY),
-          factChecks: Boolean(env.GOOGLE_FACT_CHECK_API_KEY)
-        }
-      });
-    }
-
-    // 2. Evidence search
-    if (
-      request.method === "POST" &&
-      url.pathname === "/api/evidence/search"
-    ) {
-      const body = await readBody(request);
-      const claim = cleanClaim(body?.claim);
-
-      if (!claim || claim.length > 5000) {
-        return json({
-          success: false,
-          error: "Enter a valid claim (maximum 5000 characters)."
-        }, 400);
-      }
-
-      try {
-        const sources = await searchWeb(claim, env);
-
-        return json({
-          success: true,
-          count: sources.length,
-          sources
-        });
-      } catch (error) {
-        return json({
-          success: false,
-          error: error.message
-        }, 503);
-      }
-    }
-
-    // 3. Published fact-check search
-    if (
-      request.method === "POST" &&
-      url.pathname === "/api/factchecks/search"
-    ) {
-      const body = await readBody(request);
-      const claim = cleanClaim(body?.claim);
-
-      if (!claim || claim.length > 5000) {
-        return json({
-          success: false,
-          error: "Enter a valid claim."
-        }, 400);
-      }
-
-      try {
-        const results = await searchFactChecks(claim, env);
-
-        return json({
-          success: true,
-          count: results.length,
-          factChecks: results
-        });
-      } catch (error) {
-        return json({
-          success: false,
-          error: error.message
-        }, 503);
-      }
-    }
-
-    // 4. Complete claim analysis
-    if (
-      request.method === "POST" &&
-      url.pathname === "/api/claims/analyze"
-    ) {
-      const body = await readBody(request);
-      const claim = cleanClaim(body?.claim);
-
-      if (!claim || claim.length > 5000) {
-        return json({
-          success: false,
-          error: "Enter a valid claim."
-        }, 400);
-      }
-
-      if (!env.TAVILY_API_KEY || !env.GEMINI_API_KEY) {
-        return json({
-          success: false,
-          error: "Backend setup incomplete. Configure required API keys."
-        }, 503);
-      }
-
-      try {
-        const [sources, factChecks] = await Promise.all([
-          searchWeb(claim, env),
-          searchFactChecks(claim, env)
-        ]);
-
-        const analysis = await analyzeWithAI(
-          claim,
-          sources,
-          factChecks,
-          env
-        );
-
-        const citedSources = sources.filter(source =>
-          analysis.sourceIds.includes(source.id)
-        );
-
-        return json({
-          success: true,
-          claim,
-          analysis,
-          sources: citedSources,
-          existingFactChecks: factChecks,
-          disclaimer:
-            "AI-assisted assessment, not a guarantee of truth. Review original sources independently."
-        });
-      } catch (error) {
-        return json({
-          success: false,
-          error: error.message
-        }, 503);
-      }
-    }
-
-    return json({
-      success: false,
-      error: "Endpoint not found."
-    }, 404);
+async function readJson(request) {
+  if (Number(request.headers.get("content-length")) > MAX_BODY) throw new ApiError("INPUT_INVALID", 400, "body too large");
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) throw new ApiError("INPUT_INVALID", 400, "body too large");
+  try {
+    const v = JSON.parse(raw);
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("shape");
+    return v;
+  } catch {
+    throw new ApiError("INPUT_INVALID", 400, "invalid json");
   }
-};
+}
+
+async function sha256(s) {
+  const d = await crypto.subtle.digest("SHA-256", enc.encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function rateLimit(env, request, delta, mock) {
+  if (!env.RATE_LIMITER) return;
+  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  const { success } = await env.RATE_LIMITER.limit({ key, delta });
+  if (!success) throw new ApiError("RATE_LIMITED", 429, "rate limited", { retryAfter: mock ? 40 : 60 });
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Grounded (Gemini) results may only be stored when CACHE_GROUNDED_RESULTS is "true". Tavily-only results may.
+function storagePolicy(env, result, mock) {
+  const storable = mock || isTrue(env.CACHE_GROUNDED_RESULTS) || result.claims.every((c) => c.evidence === "tavily");
+  return { storable, shareable: mock || (storable && isTrue(env.ENABLE_SHARE_LINK)) };
+}
+
+async function storeResult(env, result, cacheKey, mock) {
+  const { storable, shareable } = storagePolicy(env, result, mock);
+  result.shareable = shareable;
+  if (!env.CACHE_KV) return;
+  // A non-storable result leaves only a marker, so a share request gets SHARE_UNAVAILABLE and no content is kept.
+  const rec = storable ? { shareable, result } : { shareable: false };
+  await env.CACHE_KV.put(`check:${result.checkId}`, JSON.stringify(rec), { expirationTtl: DAY });
+  if (storable && cacheKey) await env.CACHE_KV.put(cacheKey, JSON.stringify(result), { expirationTtl: DAY });
+}
+
+function parseCheckInput(body) {
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!text || text.length > MAX_TEXT) throw new ApiError("INPUT_INVALID", 400, "text must be 1-8000 characters");
+  if (body.lang !== "en" && body.lang !== "hi") throw new ApiError("INPUT_INVALID", 400, "bad lang");
+  const source = ["text", "url", "image"].includes(body.source) ? body.source : "text";
+  let sourceUrl = null;
+  if (body.sourceUrl != null && body.sourceUrl !== "") sourceUrl = assertSafeUrl(body.sourceUrl).href;
+  return { text, lang: body.lang, source, sourceUrl };
+}
+
+function streamCheck(env, ctx, input, credibility, mock) {
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const sent = new Set();
+  const emit = (line) => {
+    if (line.type === "stage") {
+      const k = `${line.stage}:${line.via || ""}`;
+      if (sent.has(k)) return;
+      sent.add(k);
+    }
+    return writer.write(enc.encode(JSON.stringify(line) + "\n")).catch(() => {});
+  };
+  const job = (async () => {
+    try {
+      const norm = input.text.toLowerCase().replace(/\s+/g, " ").trim();
+      const cacheKey = !mock && env.CACHE_KV ? `cache:${await sha256(`${input.lang}\n${norm}`)}` : null;
+      if (cacheKey) {
+        const hit = await env.CACHE_KV.get(cacheKey, "json");
+        if (hit) {
+          await emit({ type: "stage", stage: "done" });
+          await emit({ type: "result", result: { ...hit, cached: true } });
+          return;
+        }
+      }
+      let result;
+      if (mock) {
+        const gap = input.text.includes("[mock:slow]") ? 2000 : 250;
+        await emit({ type: "stage", stage: "searching", via: "gemini" });
+        if (input.text.includes("[mock:error]")) {
+          await emit({ type: "error", error: { code: "UPSTREAM_FAILED", message: "mock upstream failure" } });
+          return;
+        }
+        if (input.text.includes("[mock:tavily]")) {
+          await sleep(gap);
+          await emit({ type: "stage", stage: "searching", via: "tavily" });
+        }
+        for (const stage of ["factchecks", "weighing", "done"]) {
+          await sleep(gap);
+          await emit({ type: "stage", stage });
+        }
+        result = mockResult({ ...input, checkId: randomId() });
+      } else {
+        result = await runCheck(env, input, emit, credibility);
+        await emit({ type: "stage", stage: "done" });
+      }
+      await storeResult(env, result, cacheKey, mock);
+      await emit({ type: "result", result });
+    } catch (e) {
+      const known = e instanceof ApiError;
+      if (!known) console.error("check error:", e?.message);
+      await emit({ type: "error", error: { code: known ? e.code : "INTERNAL", message: known ? e.message : "internal error" } });
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+  ctx?.waitUntil?.(job);
+  return new Response(readable, { headers: { ...baseHeaders, "Content-Type": "application/x-ndjson" } });
+}
+
+async function handleExtract(env, body, mock) {
+  if (body.kind === "image") {
+    const img = checkImage(body.image);
+    if (mock) return mockExtractImage();
+    let text;
+    try {
+      text = await imageToText(env, img);
+    } catch (e) {
+      console.error("image extract failed:", e?.message);
+      throw new ApiError("UPSTREAM_FAILED", 502, "upstream failed");
+    }
+    if (!text) throw new ApiError("IMAGE_UNREADABLE", 422, "no text found");
+    return { text };
+  }
+  if (body.kind === "url") {
+    const url = assertSafeUrl(body.url);
+    if (mock) return mockExtractUrl(url.href);
+    // Order: Gemini URL Context, then the SSRF-guarded Worker fetcher, then Tavily extract.
+    const attempts = [() => urlToText(env, url.href), () => fetchPage(url.href), () => tavilyExtract(env, url.href)];
+    for (const attempt of attempts) {
+      try {
+        const r = await attempt();
+        if (r?.text) return { text: r.text, ...(r.title ? { title: r.title } : {}), sourceUrl: url.href };
+      } catch (e) {
+        console.error("url extract attempt failed:", e?.message);
+      }
+    }
+    throw new ApiError("URL_BLOCKED", 422, "page unreadable");
+  }
+  throw new ApiError("INPUT_INVALID", 400, "bad kind");
+}
+
+async function handleShare(env, request, body) {
+  if (!isTrue(env.ENABLE_SHARE_LINK) && !isTrue(env.MOCK_UPSTREAM)) throw new ApiError("SHARE_UNAVAILABLE", 403, "sharing off");
+  const checkId = body.checkId; // any other key is ignored; result content is never accepted from the client
+  if (!isCheckId(checkId) || !env.CACHE_KV || !env.SHARE_KV) throw new ApiError("NOT_FOUND", 404, "unknown check");
+  const rec = await env.CACHE_KV.get(`check:${checkId}`, "json");
+  if (!rec) throw new ApiError("NOT_FOUND", 404, "unknown check");
+  if (!rec.shareable || !rec.result) throw new ApiError("SHARE_UNAVAILABLE", 403, "result not shareable");
+  const id = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => (x % 36).toString(36)).join("");
+  await env.SHARE_KV.put(`share:${id}`, JSON.stringify({ result: rec.result }), { expirationTtl: 30 * DAY });
+  return { id, url: `${new URL(request.url).origin}/r/${id}` };
+}
+
+const SHARE_ID = /^[a-z0-9]{12}$/;
+
+async function sharePage(env, id) {
+  const notFound = new Response("<!doctype html><title>Not found</title><p>This shared result doesn't exist or has expired.</p>", {
+    status: 404,
+    headers: { ...baseHeaders, "Content-Type": "text/html; charset=utf-8" },
+  });
+  if (!SHARE_ID.test(id) || !env.SHARE_KV) return notFound;
+  const rec = await env.SHARE_KV.get(`share:${id}`, "json");
+  const r = rec?.result;
+  if (!r?.claims?.length) return notFound;
+  const front = String(env.FRONTEND_URL || "").replace(/\/$/, "");
+  const target = `${front}/r.html?id=${encodeURIComponent(id)}`;
+  const c = r.claims[0];
+  const title = `${r.overall.label}: ${c.claim}`.slice(0, 200);
+  const desc = String(c.reasoning || "").slice(0, 200);
+  const html = `<!doctype html><html lang="${r.lang === "hi" ? "hi" : "en"}"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(front)}/og.png">
+<meta property="og:type" content="website"><meta http-equiv="refresh" content="0;url=${esc(target)}"></head>
+<body><a href="${esc(target)}">${esc(title)}</a></body></html>`;
+  return new Response(html, {
+    headers: { ...baseHeaders, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'" },
+  });
+}
+
+export function createWorker({ credibility } = {}) {
+  return {
+    async fetch(request, env, ctx) {
+      const cors = corsHeaders(request, env);
+      const path = new URL(request.url).pathname;
+      const mock = isTrue(env.MOCK_UPSTREAM);
+      const withCors = (res) => {
+        for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+        return res;
+      };
+      try {
+        if (request.method === "OPTIONS") return withCors(new Response(null, { status: 204, headers: baseHeaders }));
+        if (request.method === "GET" && path === "/api/health") return withCors(okRes({ status: "ok", mock }));
+        if (request.method === "GET" && path.startsWith("/r/")) return withCors(await sharePage(env, path.slice(3)));
+        if (request.method === "GET" && path.startsWith("/api/share/")) {
+          const id = path.slice("/api/share/".length);
+          const rec = SHARE_ID.test(id) && env.SHARE_KV ? await env.SHARE_KV.get(`share:${id}`, "json") : null;
+          if (!rec?.result) throw new ApiError("NOT_FOUND", 404, "unknown share");
+          return withCors(okRes({ result: rec.result }));
+        }
+        if (request.method === "POST" && ["/api/check", "/api/extract", "/api/share"].includes(path)) {
+          if (path !== "/api/share") {
+            if (mock && (await request.clone().text().catch(() => "")).includes("[mock:rate]")) {
+              throw new ApiError("RATE_LIMITED", 429, "rate limited", { retryAfter: 40 });
+            }
+            await rateLimit(env, request, path === "/api/check" ? 1 : 3, mock);
+          }
+          const body = await readJson(request);
+          if (path === "/api/check") return withCors(streamCheck(env, ctx, parseCheckInput(body), credibility, mock));
+          if (path === "/api/extract") return withCors(okRes(await handleExtract(env, body, mock)));
+          return withCors(okRes(await handleShare(env, request, body)));
+        }
+        throw new ApiError("NOT_FOUND", 404, "not found");
+      } catch (e) {
+        if (!(e instanceof ApiError)) console.error("unhandled:", e?.message);
+        return errRes(e, cors);
+      }
+    },
+  };
+}
+
+export default createWorker();
