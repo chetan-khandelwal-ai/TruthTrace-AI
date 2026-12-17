@@ -206,3 +206,30 @@ html[lang="hi"] .cta__title{line-height:1.25;letter-spacing:0}
 .brand{display:inline-flex;align-items:center;gap:var(--s-2)}
 .brand__name{color:var(--lime);font-family:var(--serif);font-weight:700;font-size:1.2rem;letter-spacing:-.02em}
 @media (max-width:420px){.brand__name{font-size:1.05rem}}
+
+/* ---- mobile polish (phones only; desktop untouched) ---- */
+@media (max-width:759px){
+  /* ".stage" is also the progress-step class in components.css; on the tool section it made the card flex sideways and drew a stray dot */
+  section.stage{display:block}
+  section.stage::before{display:none}
+  .tool-wrap{padding-inline:var(--s-4)}
+  /* full-width tap targets for the main actions */
+  .tool .row{flex-direction:column;align-items:stretch}
+  .tool .row .btn{width:100%}
+  .hero__sub{font-size:var(--fs-2)}
+  /* cards: size to content instead of fixed tall blocks */
+  .steps .card,.feats .card{min-height:0}
+  .ill{max-width:190px}
+  /* 5 score bands: let the last one fill the row instead of sitting alone */
+  .band--true{grid-column:1/-1}
+  .band{min-height:7.5rem}
+  .foot__top{gap:var(--s-4)}
+  .foot__nav{gap:var(--s-2) var(--s-4)}
+}
+@media (max-width:420px){
+  .tool__core{padding:var(--s-4)}
+  .tool__head{margin-bottom:var(--s-3)}
+  .hero{padding-top:104px}
+  .sect__head{margin-bottom:var(--s-6)}
+  .card{padding:var(--s-4)}
+}
