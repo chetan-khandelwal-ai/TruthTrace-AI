@@ -33,7 +33,7 @@ Source: plan-v2 sections 4-9 plus `docs/brief.md` decisions. Where this file and
 - `frontend/js/config.js` (single config file, no secrets):
   ```js
   export const API_BASE = "http://localhost:8787";
-  export const FEEDBACK_EMAIL = "feedback@example.com"; // placeholder
+  export const FEEDBACK_EMAIL = "chetangupta212008@gmail.com";
   ```
 - CORS: Worker echoes `Access-Control-Allow-Origin` only if the request `Origin` is in `ALLOWED_ORIGIN` (comma list); `Allow-Methods: GET,POST,OPTIONS`; `Allow-Headers: Content-Type`; `Expose-Headers: Retry-After`; answer `OPTIONS` with 204.
 
