@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/icons/logo-full.png" alt="TruthTrace" width="360">
+<img src="docs/readme/banner.png" alt="TruthTrace" width="860">
 
 # Think before you believe.
 
@@ -14,7 +14,7 @@
 ![Gemini](https://img.shields.io/badge/Gemini-search%20%2B%20judge-1B2B26?logo=googlegemini&logoColor=CCF481)
 ![Tavily](https://img.shields.io/badge/Tavily-fallback%20search-1B2B26)
 ![No build step](https://img.shields.io/badge/Frontend-plain%20HTML%2C%20CSS%2C%20ES%20modules-1B2B26)
-![Languages](https://img.shields.io/badge/Languages-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-1B2B26)
+![Languages](https://img.shields.io/badge/Languages-English%20and%20Hindi-1B2B26)
 
 <img src="docs/readme/home-desktop.png" alt="TruthTrace home page" width="860">
 
