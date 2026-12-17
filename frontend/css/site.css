@@ -233,3 +233,6 @@ html[lang="hi"] .cta__title{line-height:1.25;letter-spacing:0}
   .sect__head{margin-bottom:var(--s-6)}
   .card{padding:var(--s-4)}
 }
+
+/* perf: the fixed full-screen noise layer is dropped on touch screens */
+@media (hover:none),(pointer:coarse){body::after{display:none}}
